@@ -392,12 +392,7 @@ const create = async (req, res) => {
                 articulo_principal_variant: [...new Set(recetaVariantIds)],
                 empresa,
             },
-            attributes: [
-                'articulo_principal_variant',
-                'articulo',
-                'articulo_variant',
-                'cantidad',
-            ],
+            attributes: ['articulo_principal_variant', 'articulo', 'articulo_variant', 'cantidad'],
             order: [['orden', 'ASC']],
             transaction,
         })
@@ -664,9 +659,8 @@ const sendWhatsapp = async (req, res) => {
         const data = await getComprobante(id)
         const comprobante_numero = `${data.serie}-${data.numero}`
         const empresa_nombre = req.empresa.nombre_comercial || req.empresa.razon_social
-        // const empresa_nombre = data.empresa_datos.razon_social
-        // const buffer = await makePdf(data, req.empresa)
-        // const media = buffer.toString('base64')
+        const buffer = await makePdf(data, req.empresa)
+        const media = buffer.toString('base64')
         const caption = `Estimado cliente,
 
 Enviamos el comprobante de pago *${comprobante_numero}* correspondiente a su reciente consumo en *${empresa_nombre}*.
@@ -674,29 +668,50 @@ Enviamos el comprobante de pago *${comprobante_numero}* correspondiente a su rec
 Agradecemos mucho su preferencia. Esperamos haber sido parte de un buen momento 😊.
 
 \`\`\`${config.whatsappMessageSignature}\`\`\``
+
         const file_name = `${comprobante_numero}.pdf`
 
+        // const response = await axios.post(
+        //     `${config.whatsappApiUrl}/send/media`,
+        //     {
+        //         number: `51${phone}`,
+        //         type: 'document',
+        //         filename: file_name,
+        //         caption,
+        //         url: `${config.publicApiUrl}/api/public/comprobantes/${id}/pdf`,
+        //     },
+        //     {
+        //         headers: {
+        //             apikey: config.whatsappApiKey,
+        //         },
+        //     },
+        // )
+
+        // if (response.data.message == 'success') {
+        //     res.json({ code: 0 })
+        // } else {
+        //     res.json({ code: 1, msg: response.data.message })
+        // }
+
         const response = await axios.post(
-            `${config.whatsappApiUrl}/send/media`,
+            `${config.whatsappApiUrl}/message/sendMedia/itd-wa`,
             {
                 number: `51${phone}`,
-                type: 'document',
-                filename: file_name,
+                mediatype: 'document',
+                mimetype: 'application/pdf',
+                fileName: file_name,
                 caption,
-                url: `${config.publicApiUrl}/api/public/comprobantes/${id}/pdf`,
+                media,
             },
             {
                 headers: {
                     apikey: config.whatsappApiKey,
+                    'Content-Type': 'application/json',
                 },
             },
         )
 
-        if (response.data.message == 'success') {
-            res.json({ code: 0 })
-        } else {
-            res.json({ code: 1, msg: response.data.message })
-        }
+        res.json({ code: 0 })
     } catch (error) {
         res.status(500).json({ code: -1, msg: error.message, error })
     }
@@ -1131,7 +1146,6 @@ const resumen = async (req, res) => {
 
         res.json({ code: 0, data: { dashboard_items } })
         return
-
     } catch (error) {
         res.status(500).json({ code: -1, msg: error.message, error })
     }
