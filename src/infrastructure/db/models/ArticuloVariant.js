@@ -11,6 +11,7 @@ export const ArticuloVariant = sequelize.define('articulo_variants', {
     sku: { type: DataTypes.STRING },
     codigo_barras: { type: DataTypes.STRING },
     price: { type: DataTypes.DOUBLE },
+    precios_semana: { type: DataTypes.JSON },
     activo: { type: DataTypes.BOOLEAN, defaultValue: true },
 
     empresa: { type: DataTypes.STRING, allowNull: false },

@@ -55,6 +55,12 @@ router.get(
     controller.findVariants,
 )
 
+router.patch(
+    '/variants/:id',
+    verifyPermiso(['vProductos:editar', 'vInsumos:editar']),
+    controller.updateVariant,
+)
+
 router.get(
     '/uno/:id',
     verifyPermiso([

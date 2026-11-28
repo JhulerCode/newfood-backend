@@ -83,6 +83,40 @@ const findById = async (req, res) => {
     }
 }
 
+const updateVariant = async (req, res) => {
+    try {
+        const { empresa, colaborador } = req.user
+        const { id } = req.params
+        const { precios_semana } = req.body
+
+        const variant = await ArticuloVariantRepository.model.findOne({
+            where: { id, empresa },
+        })
+
+        if (!variant) {
+            res.status(404).json({ code: 1, msg: 'Variante no encontrada' })
+            return
+        }
+
+        if (precios_semana !== undefined) {
+            const normalized = normalizeWeeklyPrices(precios_semana)
+            if (normalized === undefined) {
+                res.json({ code: 1, msg: 'Los precios por día no son válidos' })
+                return
+            }
+
+            await variant.update({
+                precios_semana: normalized,
+                updatedBy: colaborador,
+            })
+        }
+
+        res.json({ code: 0, data: variant.toJSON() })
+    } catch (error) {
+        res.status(500).json({ code: -1, msg: error.message, error })
+    }
+}
+
 const findVariants = async (req, res) => {
     try {
         const { empresa } = req.user
@@ -138,6 +172,7 @@ const findVariants = async (req, res) => {
                 'sku',
                 'codigo_barras',
                 'price',
+                'precios_semana',
                 'activo',
                 stockAttribute,
                 stockValuationAttribute,
@@ -329,7 +364,8 @@ const findVariants = async (req, res) => {
                 codigo_barra: variant.codigo_barras,
                 unidad: article.unidad,
                 precio_venta: price,
-                precios_semana: article.precios_semana,
+                precios_semana: variant.precios_semana || article.precios_semana,
+                articulo_precios_semana: article.precios_semana,
                 igv_afectacion: article.igv_afectacion,
                 igv_afectacion1: igvAfectacionesMap[article.igv_afectacion],
                 has_receta: article.has_receta,
@@ -1015,6 +1051,7 @@ function shapeDefaultVariant(articulo, empresa, colaborador) {
         sku: null,
         codigo_barras: articulo.codigo_barra || null,
         price: null,
+        precios_semana: null,
         activo: articulo.activo ?? true,
         empresa,
         createdBy: colaborador,
@@ -1055,6 +1092,7 @@ function buildVariants({
             sku: cleanText(variant.sku),
             codigo_barras: cleanText(variant.codigo_barras),
             price: differentPrices ? normalizeVariantPrice(variant.price) : null,
+            precios_semana: normalizeWeeklyPrices(variant.precios_semana),
             activo: variant.activo ?? true,
             empresa,
             createdBy: existingIds.has(id) ? undefined : colaborador,
@@ -1256,6 +1294,40 @@ function cleanText(value) {
     return text || null
 }
 
+const DIAS_SEMANA = [
+    'DOMINGO',
+    'LUNES',
+    'MARTES',
+    'MIÉRCOLES',
+    'JUEVES',
+    'VIERNES',
+    'SÁBADO',
+]
+
+function normalizeWeeklyPrices(value) {
+    if (value === null) return null
+    if (!Array.isArray(value)) return undefined
+
+    const byDay = new Map()
+    for (const item of value) {
+        const day = Number(item?.id)
+        if (!Number.isInteger(day) || day < 0 || day > 6) return undefined
+        byDay.set(day, item)
+    }
+
+    const normalized = DIAS_SEMANA.map((dia, id) => {
+        const raw = byDay.get(id)?.pu
+        const pu = normalizeVariantPrice(raw)
+        if (pu !== null && (!Number.isFinite(pu) || pu < 0)) return undefined
+        return { id, dia, pu }
+    })
+
+    if (normalized.some((item) => item === undefined)) return undefined
+    if (normalized.every((item) => item.pu === null)) return null
+
+    return normalized
+}
+
 function normalizeVariantPrice(value) {
     if (value === null || value === undefined || value === '') return null
     return Number(value)
@@ -1370,6 +1442,7 @@ export default {
     find,
     findById,
     findVariants,
+    updateVariant,
     create,
     delet,
     update,
