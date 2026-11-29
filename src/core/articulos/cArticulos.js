@@ -338,7 +338,7 @@ const findVariants = async (req, res) => {
                 ? variant.price
                 : article.precio_venta
             const baseName = variant.nombre
-                ? `${article.nombre} / ${variant.nombre}`
+                ? `${article.nombre} ${variant.nombre}`
                 : article.nombre
             const available =
                 article.activo == true &&

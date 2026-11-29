@@ -19,7 +19,7 @@ const find = async (req, res) => {
             for (const a of data) {
                 a.cantidad_anterior = a.cantidad
                 if (a.articulo1 && a.articulo_variant1?.nombre) {
-                    a.articulo1.nombre = `${a.articulo1.nombre} / ${a.articulo_variant1.nombre}`
+                    a.articulo1.nombre = `${a.articulo1.nombre} ${a.articulo_variant1.nombre}`
                 }
             }
         }
