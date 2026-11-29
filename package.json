@@ -8,7 +8,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "conndb": "node src/infrastructure/db/seeders/connect.js"
+    "conndb": "node src/infrastructure/db/seeders/connect.js",
+    "migrate:kardex-cantidad": "node src/infrastructure/db/migrations/20261129_kardex_cantidad_numeric_10_6.js"
   },
   "imports": {
     "#core/*": "./src/core/*",

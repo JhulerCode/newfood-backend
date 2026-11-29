@@ -17,7 +17,7 @@ export const Kardex = sequelize.define(
 
         articulo: { type: DataTypes.STRING },
         articulo_variant: { type: DataTypes.STRING },
-        cantidad: { type: DataTypes.DECIMAL(10, 2) },
+        cantidad: { type: DataTypes.DECIMAL(10, 6) },
 
         observacion: { type: DataTypes.STRING },
 
