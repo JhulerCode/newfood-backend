@@ -9,7 +9,10 @@
     "start": "node src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "conndb": "node src/infrastructure/db/seeders/connect.js",
-    "migrate:kardex-cantidad": "node src/infrastructure/db/migrations/20261129_kardex_cantidad_numeric_10_6.js"
+    "migrate:kardex-cantidad": "node src/infrastructure/db/migrations/20261129_kardex_cantidad_numeric_10_6.js",
+    "migrate:default-variant-activo": "node src/infrastructure/db/migrations/20261130_sync_default_variant_activo.js",
+    "migrate:mirror-chancas-ficus": "node src/infrastructure/db/migrations/20261130_mirror_chancas_to_ficus.js",
+    "audit:catalog": "node src/infrastructure/db/migrations/audit_catalog_consistency.js"
   },
   "imports": {
     "#core/*": "./src/core/*",

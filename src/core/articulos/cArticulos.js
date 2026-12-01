@@ -908,6 +908,27 @@ const updateBulk = async (req, res) => {
             return resUpdateFalse(res)
         }
 
+        // Los artículos sin variantes usan una variante por defecto cuyo id coincide
+        // con el del artículo. Su estado activo debe seguir al artículo; de lo
+        // contrario el artículo se ve activo en Ajustes pero desaparece de la
+        // comanda porque /variants filtra por articulo_variants.activo.
+        if (prop === 'activo') {
+            const articulosSinVariantes = await ArticuloRepository.model.findAll({
+                where: { id: ids, empresa, has_variants: false },
+                attributes: ['id'],
+                transaction,
+            })
+            const defaultVariantIds = articulosSinVariantes.map((articulo) => articulo.id)
+
+            if (defaultVariantIds.length > 0) {
+                await ArticuloVariantRepository.update(
+                    { id: defaultVariantIds, empresa },
+                    { activo: val, updatedBy: colaborador },
+                    transaction,
+                )
+            }
+        }
+
         const variantPropMap = { codigo_barra: 'codigo_barras' }
         const variantProp = variantPropMap[prop]
 
