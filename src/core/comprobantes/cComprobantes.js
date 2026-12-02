@@ -292,6 +292,7 @@ const create = async (req, res) => {
                 pu: a.pu,
                 descuento_tipo: a.descuento_tipo,
                 descuento_valor: a.descuento_valor,
+                cortesia: a.cortesia == true,
 
                 igv_afectacion: a.igv_afectacion,
                 igv_porcentaje: a.igv_porcentaje,
@@ -961,6 +962,7 @@ const canjear = async (req, res) => {
                 pu: a.pu,
                 descuento_tipo: a.descuento_tipo,
                 descuento_valor: a.descuento_valor,
+                cortesia: a.cortesia == true,
 
                 igv_afectacion: a.igv_afectacion,
                 igv_porcentaje: a.igv_porcentaje,
@@ -1091,6 +1093,7 @@ const resumen = async (req, res) => {
                         'pu',
                         'descuento_tipo',
                         'descuento_valor',
+                        'cortesia',
                         'cantidad',
                     ],
                 },
@@ -1140,6 +1143,7 @@ const resumen = async (req, res) => {
                     cantidad: Number(b.cantidad),
                     monto: Number(prd.total),
                     descuento: prd.descuento,
+                    cortesia: b.cortesia == true,
                 }
             }),
         }))

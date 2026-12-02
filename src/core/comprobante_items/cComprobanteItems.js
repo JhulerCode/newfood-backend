@@ -9,6 +9,9 @@ const find = async (req, res) => {
         qry.fltr ||= {}
         qry.fltr.empresa = { op: 'Es', val: empresa }
 
+        // La cortesía se usa para mostrar el descuento aunque no sea una columna visible
+        if (Array.isArray(qry.cols) && !qry.cols.includes('cortesia')) qry.cols.push('cortesia')
+
         const data = await ComprobanteItemRepository.find(qry, true)
 
         if (data.length > 0) {
@@ -30,7 +33,9 @@ const find = async (req, res) => {
 
                     a.cantidad = a.cantidad * 1
 
-                    if (a.descuento_tipo == 1) {
+                    if (a.cortesia) {
+                        a.descuento_mostrar = 'CORTESÍA'
+                    } else if (a.descuento_tipo == 1) {
                         a.descuento_mostrar = 'S/ ' + redondear(a.descuento_valor)
                     } else if (a.descuento_tipo == 2) {
                         a.descuento_mostrar = a.descuento_valor + '%'

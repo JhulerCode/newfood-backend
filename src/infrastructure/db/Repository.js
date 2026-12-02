@@ -147,6 +147,7 @@ const include1 = {
             'pu',
             'descuento_tipo',
             'descuento_valor',
+            'cortesia',
             'cantidad',
             'igv_porcentaje',
         ],

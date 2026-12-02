@@ -113,6 +113,7 @@ export const ComprobanteItem = sequelize.define('comprobante_items', {
     pu: { type: DataTypes.DOUBLE },
     descuento_tipo: { type: DataTypes.STRING },
     descuento_valor: { type: DataTypes.DOUBLE },
+    cortesia: { type: DataTypes.BOOLEAN, defaultValue: false },
 
     igv_afectacion: { type: DataTypes.STRING },
     igv_porcentaje: { type: DataTypes.DOUBLE },
