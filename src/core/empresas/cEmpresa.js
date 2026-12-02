@@ -226,7 +226,6 @@ function getEmpresaPayload(body, include_admin_fields = false) {
         nombre_comercial: body.nombre_comercial,
         domicilio_fiscal: body.domicilio_fiscal,
         ubigeo: body.ubigeo,
-        igv_porcentaje: body.igv_porcentaje,
         telefono: body.telefono,
         correo: body.correo,
         foto: body.foto === undefined ? undefined : normalizeR2FileReference(body.foto),
@@ -239,6 +238,8 @@ function getEmpresaPayload(body, include_admin_fields = false) {
         payload.ruc = body.ruc
         payload.razon_social = body.razon_social
         payload.subdominio = body.subdominio
+        // El IGV es un parámetro de empresa: solo el administrador puede modificarlo.
+        payload.igv_porcentaje = body.igv_porcentaje
         if (body.features !== undefined) payload.features = normalizeFeatures(body.features)
     }
 
