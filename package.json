@@ -13,7 +13,11 @@
     "migrate:comprobante-cortesia": "node src/infrastructure/db/migrations/20261201_comprobante_items_cortesia.js",
     "migrate:default-variant-activo": "node src/infrastructure/db/migrations/20261130_sync_default_variant_activo.js",
     "migrate:mirror-chancas-ficus": "node src/infrastructure/db/migrations/20261130_mirror_chancas_to_ficus.js",
-    "audit:catalog": "node src/infrastructure/db/migrations/audit_catalog_consistency.js"
+    "audit:catalog": "node src/infrastructure/db/migrations/audit_catalog_consistency.js",
+    "copiar-maestros": "node scripts/copy-empresa-maestros.mjs",
+    "copiar-maestros:apply": "node scripts/copy-empresa-maestros.mjs --apply",
+    "eliminar-empresas-legadas": "node scripts/delete-empresas-legadas.mjs",
+    "eliminar-empresas-legadas:apply": "node scripts/delete-empresas-legadas.mjs --apply"
   },
   "imports": {
     "#core/*": "./src/core/*",
