@@ -26,6 +26,59 @@ import { comprobanteHtml } from '#shared/layouts.js'
 
 import { sendDoc, anularDoc, estadoDoc, xmlDoc } from '#shared/sunat/mifact.js'
 
+// Catálogo 07: operaciones gratuitas (retiros / bonificaciones / transferencia gratuita)
+const CODIGOS_AFECTACION_GRATUITAS = [
+    '11', '12', '13', '14', '15', '16',
+    '21',
+    '31', '32', '33', '34', '35', '36', '37',
+]
+
+// Guarda de descuentos por ítem:
+// - Si la operación es gratuita (cortesía), no lleva descuento.
+// - El descuento no puede cubrir el importe total de la fila.
+function validarDescuentosItems(items) {
+    for (const item of items) {
+        const afectacion = String(item.igv_afectacion ?? '')
+        const esCortesia =
+            item.cortesia === true || CODIGOS_AFECTACION_GRATUITAS.includes(afectacion)
+
+        if (esCortesia) {
+            item.descuento_tipo = null
+            item.descuento_valor = null
+            continue
+        }
+
+        const tipo = Number(item.descuento_tipo)
+        const valor = Number(item.descuento_valor)
+        const sinDescuento =
+            item.descuento_tipo == null ||
+            item.descuento_valor == null ||
+            !Number.isFinite(valor) ||
+            valor <= 0
+
+        if (sinDescuento) {
+            item.descuento_tipo = null
+            item.descuento_valor = null
+            continue
+        }
+
+        if (tipo !== 1 && tipo !== 2) {
+            return { error: 'El tipo de descuento no es válido' }
+        }
+
+        if (tipo === 1) {
+            const importeFila = Number(item.pu) * Number(item.cantidad)
+            if (valor >= importeFila) {
+                return { error: 'El descuento no puede ser igual o mayor al importe de la fila' }
+            }
+        } else if (valor >= 100) {
+            return { error: 'El descuento no puede ser igual o mayor al 100%' }
+        }
+    }
+
+    return { error: null }
+}
+
 const find = async (req, res) => {
     try {
         const { empresa } = req.user
@@ -98,6 +151,14 @@ const create = async (req, res) => {
             transaction,
             { sucursal: req.sucursal.id, requireAvailable: true },
         )
+
+        // --- GUARDA DE DESCUENTOS --- //
+        const descuentosCheck = validarDescuentosItems(comprobante_items)
+        if (descuentosCheck.error) {
+            await transaction.rollback()
+            res.json({ code: 1, msg: descuentosCheck.error })
+            return
+        }
 
         // --- VERIFY SI CAJA ESTÁ APERTURADA --- //
         const qry = {
@@ -867,6 +928,14 @@ const canjear = async (req, res) => {
 
         const comprobantes = await ComprobanteRepository.find(qry, true)
         const comprobante = comprobantes[0]
+
+        // --- GUARDA DE DESCUENTOS --- //
+        const descuentosCheck = validarDescuentosItems(comprobante.comprobante_items || [])
+        if (descuentosCheck.error) {
+            await transaction.rollback()
+            res.json({ code: 1, msg: descuentosCheck.error })
+            return
+        }
 
         // --- ANULAR MIFACT --- //
         let res1_mifact

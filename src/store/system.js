@@ -125,13 +125,13 @@ const sistemaData = {
 
         // Inafectos
         "30": { "codigo_tributo": "9998", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto - Operación Onerosa", "categoria_impuesto_id": "O" }, // Inafecto [2, 73]
-        "31": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto – Retiro por Bonificación", "categoria_impuesto_id": "O" }, // Inafecto [2, 129]
-        "32": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto – Retiro", "categoria_impuesto_id": "O" }, // Inafecto [2]
-        "33": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto – Retiro por Muestras Médicas", "categoria_impuesto_id": "O" }, // Inafecto [2]
-        "34": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto - Retiro por Convenio Colectivo", "categoria_impuesto_id": "O" }, // Inafecto [2]
-        "35": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto – Retiro por premio", "categoria_impuesto_id": "O" }, // Inafecto [3]
-        "36": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto - Retiro por publicidad", "categoria_impuesto_id": "O" }, // Inafecto [3]
-        "37": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "INA", "nombre": "Inafecto - Transferencia gratuita", "categoria_impuesto_id": "O" }, // Inafecto [3]
+        "31": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "GRA", "nombre": "Inafecto – Retiro por Bonificación", "categoria_impuesto_id": "O" }, // Inafecto [2, 129]
+        "32": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "GRA", "nombre": "Inafecto – Retiro", "categoria_impuesto_id": "O" }, // Inafecto [2]
+        "33": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "GRA", "nombre": "Inafecto – Retiro por Muestras Médicas", "categoria_impuesto_id": "O" }, // Inafecto [2]
+        "34": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "GRA", "nombre": "Inafecto - Retiro por Convenio Colectivo", "categoria_impuesto_id": "O" }, // Inafecto [2]
+        "35": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "GRA", "nombre": "Inafecto – Retiro por premio", "categoria_impuesto_id": "O" }, // Inafecto [3]
+        "36": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "GRA", "nombre": "Inafecto - Retiro por publicidad", "categoria_impuesto_id": "O" }, // Inafecto [3]
+        "37": { "codigo_tributo": "9996", "codigo_internacional": "FRE", "codigo": "GRA", "nombre": "Inafecto - Transferencia gratuita", "categoria_impuesto_id": "O" }, // Inafecto [3]
 
         // Exportación
         "40": { "codigo_tributo": "9995", "codigo_internacional": "FRE", "codigo": "EXP", "nombre": "Exportación de Bienes o Servicios", "categoria_impuesto_id": "Z" }, // Exportación [3]
