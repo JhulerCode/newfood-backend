@@ -23,6 +23,7 @@ import { numeroATexto } from '#shared/mine.js'
 import config from '../../config.js'
 import { Resend } from 'resend'
 import { comprobanteHtml } from '#shared/layouts.js'
+import { emitToSucursal } from '#infrastructure/socket.js'
 
 import { sendDoc, anularDoc, estadoDoc, xmlDoc } from '#shared/sunat/mifact.js'
 
@@ -638,6 +639,9 @@ const create = async (req, res) => {
         // --- DEVOLVER --- //
         const data = await getComprobante(nuevo.id)
         const data_transaccion = await loadOneTransaccion(transaccion)
+        if (data_transaccion && ['1', '2', '3'].includes(String(data_transaccion.venta_canal))) {
+            emitToSucursal(req.sucursal.id, 'vEmitirComprobante:grabar', data_transaccion)
+        }
 
         res.json({ code: 0, data, facturacion: res_mifact, data_transaccion })
     } catch (error) {

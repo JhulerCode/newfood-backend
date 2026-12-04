@@ -4,6 +4,7 @@ import {
     TransaccionItemRepository,
 } from '#db/repositories.js'
 import { arrayMap } from '#store/system.js'
+import { emitToSucursal } from '#infrastructure/socket.js'
 import sequelize from '#db/sequelize.js'
 
 const find = async (req, res) => {
@@ -197,6 +198,8 @@ const unir = async (req, res) => {
 
         await transaction.commit()
 
+        emitToSucursal(req.sucursal.id, 'mMesasUnir:unir')
+
         res.json({ code: 0 })
     } catch (error) {
         await transaction.rollback()
@@ -233,6 +236,8 @@ const desunir = async (req, res) => {
             )
 
             await transaction.commit()
+
+            emitToSucursal(req.sucursal.id, 'mMesasUnir:unir')
 
             res.json({ code: 0 })
         } catch (error) {

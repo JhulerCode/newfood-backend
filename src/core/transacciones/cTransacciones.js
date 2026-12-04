@@ -8,6 +8,8 @@ import {
 import { arrayMap } from '#store/system.js'
 import { resUpdateFalse } from '#http/helpers.js'
 import sequelize from '#db/sequelize.js'
+import { Op } from 'sequelize'
+import { emitToSucursal } from '#infrastructure/socket.js'
 import { normalizeMovementItems } from '#core/articulos/sArticuloVariants.js'
 
 const find = async (req, res) => {
@@ -102,6 +104,26 @@ const create = async (req, res) => {
             venta_entregado,
             transaccion_items,
         } = req.body
+
+        // --- VERIFY SI LA MESA YA TIENE UN PEDIDO ABIERTO --- //
+        if (tipo == 2 && venta_canal == 1 && venta_mesa) {
+            const pedidoActivo = await findPedidoActivoMesa({
+                empresa,
+                sucursal: req.sucursal.id,
+                venta_mesa,
+                transaction,
+            })
+
+            if (pedidoActivo) {
+                await transaction.rollback()
+                res.json({
+                    code: 1,
+                    msg: `La mesa ya tiene un pedido abierto (N° ${pedidoActivo.venta_codigo || pedidoActivo.id})`,
+                })
+                return
+            }
+        }
+
         const normalizedItems = await normalizeMovementItems(
             transaccion_items,
             empresa,
@@ -215,6 +237,7 @@ const create = async (req, res) => {
 
         // --- DEVOLVER --- //
         const data = await loadOne(nuevo.id)
+        if (data?.tipo == 2) emitToSucursal(req.sucursal.id, 'vComanda:crear', data)
         res.json({ code: 0, data })
     } catch (error) {
         await transaction.rollback()
@@ -251,6 +274,27 @@ const update = async (req, res) => {
             transaccion_items,
             edit_type,
         } = req.body
+
+        // --- VERIFY SI LA MESA DESTINO YA TIENE OTRO PEDIDO ABIERTO --- //
+        if (tipo == 2 && venta_canal == 1 && venta_mesa) {
+            const pedidoActivo = await findPedidoActivoMesa({
+                empresa,
+                sucursal: req.sucursal.id,
+                venta_mesa,
+                excluirId: id,
+                transaction,
+            })
+
+            if (pedidoActivo) {
+                await transaction.rollback()
+                res.json({
+                    code: 1,
+                    msg: `La mesa ya tiene un pedido abierto (N° ${pedidoActivo.venta_codigo || pedidoActivo.id})`,
+                })
+                return
+            }
+        }
+
         const normalizedItems = await normalizeMovementItems(
             transaccion_items || [],
             empresa,
@@ -320,6 +364,7 @@ const update = async (req, res) => {
         await transaction.commit()
 
         const data = await loadOne(id)
+        if (data?.tipo == 2) emitToSucursal(req.sucursal.id, 'vComanda:editar', data)
 
         res.json({ code: 0, data })
     } catch (error) {
@@ -337,18 +382,23 @@ const delet = async (req, res) => {
         const { id } = req.params
         const transactionModel = await TransaccionRepository.model.findOne({
             where: { id, empresa },
-            attributes: ['id'],
+            attributes: ['id', 'tipo', 'venta_canal', 'venta_mesa'],
             transaction,
         })
         if (!transactionModel) {
             await transaction.rollback()
             return res.status(404).json({ code: 1, msg: 'Transacción no encontrada' })
         }
+        const eliminado = transactionModel.toJSON()
         await KardexRepository.delete({ transaccion: id, empresa }, transaction)
         await TransaccionItemRepository.delete({ transaccion: id, empresa }, transaction)
         await TransaccionRepository.delete({ id, empresa }, transaction)
 
         await transaction.commit()
+
+        if (eliminado.tipo == 2) {
+            emitToSucursal(req.sucursal.id, 'vPedidos:eliminar', eliminado)
+        }
 
         res.json({ code: 0 })
     } catch (error) {
@@ -389,6 +439,7 @@ const anular = async (req, res) => {
 
         // --- DEVOLVER --- //
         const data = await loadOne(id)
+        if (data?.tipo == 2) emitToSucursal(req.sucursal.id, 'vPedidos:anular', data)
 
         res.json({ code: 0, data })
     } catch (error) {
@@ -446,6 +497,7 @@ const addProductos = async (req, res) => {
 
         // --- DEVOLVER --- //
         const data = await loadOne(id)
+        if (data?.tipo == 2) emitToSucursal(req.sucursal.id, 'vComanda:addProductos', data)
         res.json({ code: 0, data })
     } catch (error) {
         await transaction.rollback()
@@ -497,6 +549,7 @@ const eliminarProducto = async (req, res) => {
         await transaction.commit()
 
         const data = await loadOne(id)
+        if (data?.tipo == 2) emitToSucursal(req.sucursal.id, 'vComanda:editar', data)
         res.json({ code: 0, data })
     } catch (error) {
         await transaction.rollback()
@@ -505,23 +558,48 @@ const eliminarProducto = async (req, res) => {
 }
 
 const cambiarMesa = async (req, res) => {
+    const transaction = await sequelize.transaction()
+
     try {
-        const { colaborador } = req.user
+        const { colaborador, empresa } = req.user
         const { id } = req.params
         const { venta_mesa } = req.body
 
+        // --- VERIFY SI LA MESA DESTINO YA TIENE OTRO PEDIDO ABIERTO --- //
+        const pedidoActivo = await findPedidoActivoMesa({
+            empresa,
+            sucursal: req.sucursal.id,
+            venta_mesa,
+            excluirId: id,
+            transaction,
+        })
+
+        if (pedidoActivo) {
+            await transaction.rollback()
+            res.json({
+                code: 1,
+                msg: `La mesa ya tiene un pedido abierto (N° ${pedidoActivo.venta_codigo || pedidoActivo.id})`,
+            })
+            return
+        }
+
         await TransaccionRepository.update(
-            { id },
+            { id, empresa },
             {
                 venta_mesa,
                 updatedBy: colaborador,
             },
+            transaction,
         )
 
+        await transaction.commit()
+
         const data = await loadOne(id)
+        if (data?.tipo == 2) emitToSucursal(req.sucursal.id, 'mCambiarMesa:cambiar', data)
 
         res.json({ code: 0, data })
     } catch (error) {
+        if (!transaction.finished) await transaction.rollback()
         res.status(500).json({ code: -1, msg: error.message, error })
     }
 }
@@ -542,6 +620,7 @@ const entregar = async (req, res) => {
         )
 
         const data = await loadOne(id)
+        if (data?.tipo == 2) emitToSucursal(req.sucursal.id, 'vPedidos:entregar', data)
 
         res.json({ code: 0, data })
     } catch (error) {
@@ -564,6 +643,8 @@ const entregarBulk = async (req, res) => {
             },
         )
 
+        emitToSucursal(req.sucursal.id, 'vPedidos:entregarBulk', ids)
+
         res.json({ code: 0 })
     } catch (error) {
         res.status(500).json({ code: -1, msg: error.message, error })
@@ -571,6 +652,28 @@ const entregarBulk = async (req, res) => {
 }
 
 // --- Helpers --- //
+async function findPedidoActivoMesa({ empresa, sucursal, venta_mesa, excluirId, transaction }) {
+    if (!venta_mesa) return null
+
+    const where = {
+        empresa,
+        tipo: 2,
+        venta_canal: '1',
+        venta_mesa,
+        estado: '1',
+    }
+
+    if (sucursal) where.sucursal = sucursal
+    if (excluirId) where.id = { [Op.ne]: excluirId }
+
+    return await TransaccionRepository.model.findOne({
+        where,
+        attributes: ['id', 'venta_codigo', 'venta_mesa'],
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+    })
+}
+
 async function loadOne(id) {
     let data = await TransaccionRepository.find(
         {

@@ -144,7 +144,9 @@ export function initSocket(server) {
             }
         })
 
-        // --- Pedidos --- //
+        // --- Pedidos (compatibilidad con clientes antiguos) --- //
+        // Los eventos oficiales ahora los emite el backend después de guardar.
+        // Se mantiene este relay para versiones anteriores del frontend.
         socket.on('vComanda:crear', (data) => {
             const socket_user = connectedSockets[socket.id]
             consoleLogSocket(socket_user, 'vComanda:crear')
@@ -367,6 +369,16 @@ export function getIO() {
         throw new Error('Socket.io no inicializado')
     }
     return io
+}
+
+export function emitToSucursal(sucursal, event, data) {
+    if (!io || !sucursal) return
+
+    try {
+        io.to(sucursal).emit(event, data)
+    } catch (error) {
+        console.error(`SocketIO: no se pudo emitir ${event}`, error)
+    }
 }
 
 export async function getSocketUsers(empresa_id = null) {
