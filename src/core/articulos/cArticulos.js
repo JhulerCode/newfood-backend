@@ -4,6 +4,7 @@ import { Op } from 'sequelize'
 import {
     ArticuloRepository,
     ArticuloVariantRepository,
+    ArticuloPrecioCanalRepository,
     ArticuloCategoriaRepository,
     ComboArticuloRepository,
     RecetaInsumoRepository,
@@ -16,6 +17,12 @@ import {
     SucursalArticuloVariantRepository,
 } from '#db/repositories.js'
 import { buildBranchVariantRows, normalizeMovementItems } from './sArticuloVariants.js'
+import {
+    cargarPreciosCanal,
+    guardarPreciosCanal,
+    listarPreciosCanal,
+    preciosParaRespuesta,
+} from './sPreciosCanal.js'
 import { arrayMap } from '#store/system.js'
 import { minioPutObject, minioRemoveObject } from '#infrastructure/minioClient.js'
 import { resUpdateFalse, resDeleteFalse } from '#http/helpers.js'
@@ -114,6 +121,57 @@ const updateVariant = async (req, res) => {
         res.json({ code: 0, data: variant.toJSON() })
     } catch (error) {
         res.status(500).json({ code: -1, msg: error.message, error })
+    }
+}
+
+const findPreciosCanal = async (req, res) => {
+    try {
+        const { empresa } = req.user
+        const { articulo, articulo_variant } = req.query
+        const data = await listarPreciosCanal({ empresa, articulo, articulo_variant })
+
+        res.json({ code: 0, data })
+    } catch (error) {
+        res.status(500).json({ code: -1, msg: error.message, error })
+    }
+}
+
+const updatePreciosCanal = async (req, res) => {
+    const transaction = await sequelize.transaction()
+
+    try {
+        const { empresa, colaborador } = req.user
+        const {
+            sucursal,
+            articulo,
+            articulo_variant,
+            canal,
+            estandar,
+            dias,
+            aplicar_sucursales,
+        } = req.body
+
+        const data = await guardarPreciosCanal(
+            {
+                empresa,
+                colaborador,
+                sucursal,
+                articulo,
+                articulo_variant,
+                canal,
+                estandar,
+                dias,
+                aplicar_sucursales,
+            },
+            transaction,
+        )
+
+        await transaction.commit()
+
+        res.json({ code: 0, data })
+    } catch (error) {
+        await transaction.rollback()
+        res.json({ code: 1, msg: error.message })
     }
 }
 
@@ -329,14 +387,26 @@ const findVariants = async (req, res) => {
 
         const igvAfectacionesMap = arrayMap('igv_afectaciones')
         const estadosMap = arrayMap('estados')
+        const canal = qry.canal ? String(qry.canal) : null
+        const preciosCanalMap = canal
+            ? await cargarPreciosCanal({
+                  empresa,
+                  sucursal,
+                  variantIds: variants.map((variant) => variant.id),
+                  canales: [canal],
+              })
+            : new Map()
         const data = variants.map((model) => {
             const variant = model.toJSON()
             const article = variant.articulo1
             const branchVariant = variant.sucursal_articulo_variants[0]
             const branchArticle = article.sucursal_articulos[0]
-            const price = article.variants_different_prices
-                ? variant.price
-                : article.precio_venta
+            const precios = preciosParaRespuesta(
+                article,
+                variant,
+                preciosCanalMap.get(variant.id),
+                canal,
+            )
             const baseName = variant.nombre
                 ? `${article.nombre} ${variant.nombre}`
                 : article.nombre
@@ -363,8 +433,10 @@ const findVariants = async (req, res) => {
                 codigo_barras: variant.codigo_barras,
                 codigo_barra: variant.codigo_barras,
                 unidad: article.unidad,
-                precio_venta: price,
-                precios_semana: variant.precios_semana || article.precios_semana,
+                precio_venta: precios.precio_venta,
+                precio_base: precios.precio_base,
+                precios_semana: precios.precios_semana,
+                precios_canal: precios.precios_canal,
                 articulo_precios_semana: article.precios_semana,
                 igv_afectacion: article.igv_afectacion,
                 igv_afectacion1: igvAfectacionesMap[article.igv_afectacion],
@@ -765,6 +837,7 @@ const delet = async (req, res) => {
 
         await SucursalArticuloRepository.delete({ articulo: id, empresa }, transaction)
         await SucursalArticuloVariantRepository.delete({ articulo: id, empresa }, transaction)
+        await ArticuloPrecioCanalRepository.delete({ articulo: id, empresa }, transaction)
         await ArticuloVariantRepository.delete({ articulo: id, empresa }, transaction)
 
         if ((await ArticuloRepository.delete({ id, empresa }, transaction)) == false) {
@@ -869,6 +942,7 @@ const deleteBulk = async (req, res) => {
 
         await SucursalArticuloRepository.delete({ articulo: ids, empresa }, transaction)
         await SucursalArticuloVariantRepository.delete({ articulo: ids, empresa }, transaction)
+        await ArticuloPrecioCanalRepository.delete({ articulo: ids, empresa }, transaction)
         await ArticuloVariantRepository.delete({ articulo: ids, empresa }, transaction)
 
         if ((await ArticuloRepository.delete({ id: ids, empresa }, transaction)) == false) {
@@ -1229,6 +1303,10 @@ async function syncVariants(
             { articulo_variant: removedIds, empresa },
             transaction,
         )
+        await ArticuloPrecioCanalRepository.delete(
+            { articulo_variant: removedIds, empresa },
+            transaction,
+        )
         await ArticuloVariantRepository.delete({ id: removedIds }, transaction)
     }
 
@@ -1464,6 +1542,8 @@ export default {
     findById,
     findVariants,
     updateVariant,
+    findPreciosCanal,
+    updatePreciosCanal,
     create,
     delet,
     update,

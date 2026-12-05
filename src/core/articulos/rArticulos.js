@@ -62,6 +62,18 @@ router.patch(
 )
 
 router.get(
+    '/precios-canal',
+    verifyPermiso(['vProductos:listar', 'vInsumos:listar', 'vCombos:listar']),
+    controller.findPreciosCanal,
+)
+
+router.post(
+    '/precios-canal',
+    verifyPermiso(['vProductos:editar', 'vInsumos:editar', 'vCombos:editar']),
+    controller.updatePreciosCanal,
+)
+
+router.get(
     '/uno/:id',
     verifyPermiso([
         'vInsumos:editar', 'vInsumos:clonar',

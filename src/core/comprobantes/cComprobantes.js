@@ -14,6 +14,7 @@ import { arrayMap } from '#store/system.js'
 import dayjs from '#shared/dayjs.js'
 import sequelize from '#db/sequelize.js'
 import { normalizeMovementItems } from '#core/articulos/sArticuloVariants.js'
+import { validarPreciosItems } from '#core/articulos/sPreciosCanal.js'
 import axios from 'axios'
 import { randomUUID } from 'node:crypto'
 
@@ -146,6 +147,17 @@ const create = async (req, res) => {
             pago_metodos,
         } = req.body
         let { transaccion } = req.body
+
+        // --- VALIDAR PRECIOS EN VENTA DIRECTA (POS) --- //
+        if (String(transaccion1?.venta_canal) === '4') {
+            await validarPreciosItems(comprobanteItemsInput, {
+                empresa,
+                sucursal: req.sucursal.id,
+                canal: transaccion1.venta_canal,
+                transaction,
+            })
+        }
+
         const comprobante_items = await normalizeMovementItems(
             comprobanteItemsInput,
             empresa,
@@ -646,6 +658,10 @@ const create = async (req, res) => {
         res.json({ code: 0, data, facturacion: res_mifact, data_transaccion })
     } catch (error) {
         if (!transaction.finished) await transaction.rollback()
+
+        if (error.code === 'PRECIO_INVALIDO') {
+            return res.json({ code: 1, msg: error.message })
+        }
 
         res.status(500).json({ code: -1, msg: error.message, error })
     }

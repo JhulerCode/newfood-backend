@@ -1,6 +1,7 @@
 import { Op, literal } from 'sequelize'
 import { Articulo } from '#db/models/Articulo.js'
 import { ArticuloVariant } from '#db/models/ArticuloVariant.js'
+import { ArticuloPrecioCanal } from '#db/models/ArticuloPrecioCanal.js'
 import { ArticuloCategoria } from '#db/models/ArticuloCategoria.js'
 import { CajaApertura } from '#db/models/CajaApertura.js'
 import { Colaborador } from '#db/models/Colaborador.js'
@@ -30,6 +31,7 @@ import { sistemaData } from '#store/system.js'
 export const models = {
     Articulo,
     ArticuloVariant,
+    ArticuloPrecioCanal,
     ArticuloCategoria,
     CajaApertura,
     Colaborador,
@@ -71,6 +73,20 @@ const include1 = {
             'price',
             'precios_semana',
             'activo',
+        ],
+    },
+    articulo_precios_canal: {
+        model: ArticuloPrecioCanal,
+        as: 'articulo_precios_canal',
+        separate: true,
+        attributes: [
+            'id',
+            'sucursal',
+            'articulo',
+            'articulo_variant',
+            'canal',
+            'dia',
+            'precio',
         ],
     },
     categoria1: {

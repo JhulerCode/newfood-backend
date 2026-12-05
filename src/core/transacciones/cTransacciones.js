@@ -11,6 +11,7 @@ import sequelize from '#db/sequelize.js'
 import { Op } from 'sequelize'
 import { emitToSucursal } from '#infrastructure/socket.js'
 import { normalizeMovementItems } from '#core/articulos/sArticuloVariants.js'
+import { validarPreciosItems } from '#core/articulos/sPreciosCanal.js'
 
 const find = async (req, res) => {
     try {
@@ -104,6 +105,16 @@ const create = async (req, res) => {
             venta_entregado,
             transaccion_items,
         } = req.body
+
+        // --- VALIDAR PRECIOS DEL CANAL --- //
+        if (tipo == 2 && venta_canal) {
+            await validarPreciosItems(transaccion_items, {
+                empresa,
+                sucursal: req.sucursal.id,
+                canal: venta_canal,
+                transaction,
+            })
+        }
 
         // --- VERIFY SI LA MESA YA TIENE UN PEDIDO ABIERTO --- //
         if (tipo == 2 && venta_canal == 1 && venta_mesa) {
@@ -242,6 +253,10 @@ const create = async (req, res) => {
     } catch (error) {
         await transaction.rollback()
 
+        if (error.code === 'PRECIO_INVALIDO') {
+            return res.json({ code: 1, msg: error.message })
+        }
+
         res.status(500).json({ code: -1, msg: error.message, error })
     }
 }
@@ -274,6 +289,37 @@ const update = async (req, res) => {
             transaccion_items,
             edit_type,
         } = req.body
+
+        // --- VALIDAR PRECIOS DEL CANAL --- //
+        if (tipo == 2 && venta_canal && edit_type != 'only_detalles') {
+            const pedidoActual = await TransaccionRepository.model.findOne({
+                where: { id, empresa },
+                attributes: ['venta_canal'],
+                transaction,
+            })
+            const itemsActuales = await TransaccionItemRepository.model.findAll({
+                where: { transaccion: id, empresa },
+                attributes: ['articulo', 'articulo_variant', 'pu'],
+                transaction,
+            })
+            const preciosExistentes = new Map(
+                itemsActuales.map((item) => [
+                    item.articulo_variant || item.articulo,
+                    item.pu,
+                ]),
+            )
+            const mismoCanal =
+                pedidoActual &&
+                String(pedidoActual.venta_canal) == String(venta_canal)
+
+            await validarPreciosItems(transaccion_items, {
+                empresa,
+                sucursal: req.sucursal.id,
+                canal: venta_canal,
+                transaction,
+                preciosExistentes: mismoCanal ? preciosExistentes : null,
+            })
+        }
 
         // --- VERIFY SI LA MESA DESTINO YA TIENE OTRO PEDIDO ABIERTO --- //
         if (tipo == 2 && venta_canal == 1 && venta_mesa) {
@@ -370,6 +416,10 @@ const update = async (req, res) => {
     } catch (error) {
         await transaction.rollback()
 
+        if (error.code === 'PRECIO_INVALIDO') {
+            return res.json({ code: 1, msg: error.message })
+        }
+
         res.status(500).json({ code: -1, msg: error.message, error })
     }
 }
@@ -403,6 +453,10 @@ const delet = async (req, res) => {
         res.json({ code: 0 })
     } catch (error) {
         await transaction.rollback()
+
+        if (error.code === 'PRECIO_INVALIDO') {
+            return res.json({ code: 1, msg: error.message })
+        }
 
         res.status(500).json({ code: -1, msg: error.message, error })
     }
@@ -454,6 +508,21 @@ const addProductos = async (req, res) => {
         const { colaborador, empresa } = req.user
         const { id } = req.params
         const { monto, transaccion_items } = req.body
+        const pedido = await TransaccionRepository.model.findOne({
+            where: { id, empresa },
+            attributes: ['venta_canal'],
+            transaction,
+        })
+
+        if (pedido?.venta_canal) {
+            await validarPreciosItems(transaccion_items, {
+                empresa,
+                sucursal: req.sucursal.id,
+                canal: pedido.venta_canal,
+                transaction,
+            })
+        }
+
         const normalizedItems = await normalizeMovementItems(
             transaccion_items,
             empresa,
@@ -501,6 +570,10 @@ const addProductos = async (req, res) => {
         res.json({ code: 0, data })
     } catch (error) {
         await transaction.rollback()
+
+        if (error.code === 'PRECIO_INVALIDO') {
+            return res.json({ code: 1, msg: error.message })
+        }
 
         res.status(500).json({ code: -1, msg: error.message, error })
     }
